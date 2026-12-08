@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Une simulation pédagogique pour explorer l’émergence des réseaux d’amitié à partir de règles individuelles.">
+  <title>SMA Amitiés</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172e45; background: #edf3fa; }
+    body { margin: 0; padding: 3rem 1.25rem; line-height: 1.65; }
+    main { max-width: 46rem; margin: auto; padding: clamp(1.5rem, 5vw, 3rem); background: white; border-radius: 1rem; }
+    h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1.15; margin-top: 0; }
+    h2 { font-size: 1.25rem; margin-top: 2rem; }
+    a { color: #135bb0; text-underline-offset: .2em; }
+    .launch { display: inline-block; margin: .75rem 0; padding: .8rem 1.2rem; background: #174e97; color: white; border-radius: .5rem; font-weight: 650; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #df8d00; outline-offset: 4px; }
+    footer { margin-top: 2rem; border-top: 1px solid #d6e0ed; padding-top: 1rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>SMA Amitiés</h1>
+  <p>Comment des personnages suivant quelques règles individuelles construisent-ils un réseau d’amitié sans organisation centrale ?</p>
+  <p>Explorez une simulation multi-agents : chaque personnage a un intérêt et une sociabilité. Les rencontres peuvent créer des amitiés qui influencent ensuite les déplacements.</p>
+  <a class="launch" id="simulation" href="https://netlogoweb.org/launch#https://mamyhaja.github.io/sma-amities/Sims_Amities_Web.nlogox">Lancer la simulation</a>
+  <p>La simulation s’ouvre dans NetLogo Web, sans installer de logiciel. Une connexion Internet est nécessaire.</p>
+  <h2>Pour commencer</h2>
+  <ol>
+    <li>Cliquez sur <strong>Initialiser</strong>, puis sur <strong>Démarrer / Pause</strong>.</li>
+    <li>Observez les personnages et les liens d’amitié. Une journée correspond à un tick ; la simulation s’arrête au jour 100.</li>
+    <li>Faites varier la sociabilité, le bonus d’affinité ou l’attraction vers les amis. Relancez plusieurs fois pour comparer.</li>
+  </ol>
+  <p>Bleu : sport · Orange : musique · Vert : lecture. Pour changer la population, cliquez à nouveau sur <strong>Initialiser</strong>.</p>
+  <p>Ce modèle pédagogique illustre l’émergence ; ses résultats ne constituent pas une validation des relations humaines.</p>
+  <footer>
+    <p><a href="Sims_Amities_Web.nlogox" download>Télécharger le modèle avec son décor intégré</a></p>
+    <p><a href="https://github.com/mamyhaja/sma-amities">Code source et activités pédagogiques sur GitHub</a></p>
+  </footer>
+</main>
+<script>
+  // Suit le dossier publié, y compris si le dépôt est renommé.
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    const model = new URL('Sims_Amities_Web.nlogox', location.href);
+    document.getElementById('simulation').href = 'https://netlogoweb.org/launch#' + model.href;
+  }
+</script>
+</body>
+</html>

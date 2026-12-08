@@ -1,0 +1,74 @@
+; SIMS SOCIAL : emergence d'un reseau d'amitie
+; Modele pedagogique original inspire des jeux de simulation de vie.
+; Un tick represente une journee fictive.
+
+turtles-own [interet sociabilite]
+globals [nouvelles-amities]
+
+to setup
+  clear-all
+  ask patches [ set pcolor 9.7 ]
+  import-drawing "fig-sims-1.png"
+  create-turtles population [
+    setxy random-xcor random-ycor
+    set size 1.4
+    set shape "person"
+    set interet random 3
+    set sociabilite random-float 1
+    if interet = 0 [ set color blue ]
+    if interet = 1 [ set color orange ]
+    if interet = 2 [ set color green ]
+  ]
+  set nouvelles-amities 0
+  reset-ticks
+end
+
+to go
+  if ticks >= 100 [ stop ]
+  set nouvelles-amities 0
+  ask turtles [
+    ; L'agent peut rechercher ses amis existants.
+    ifelse (any? link-neighbors and random-float 100 < attraction-amis) [
+      let ami one-of link-neighbors
+      if distance ami > 0 [ face ami ]
+      fd 0.8
+    ] [
+      rt (random 91 - random 91)
+      fd 0.8
+    ]
+    ; Une rencontre peut se transformer en amitie.
+    let rencontres other turtles in-radius rayon-rencontre
+    if any? rencontres [
+      let partenaire one-of rencontres
+      if not link-neighbor? partenaire [
+        let chance sociabilite-moyenne * sociabilite
+        if interet = [interet] of partenaire [
+          set chance chance + bonus-affinite
+        ]
+        set chance min (list 100 chance)
+        if random-float 100 < chance [
+          create-link-with partenaire [
+            set color gray
+            set thickness 0.16
+          ]
+          set nouvelles-amities nouvelles-amities + 1
+        ]
+      ]
+    ]
+  ]
+  tick
+end
+
+to-report individus-isoles
+  report count turtles with [not any? link-neighbors]
+end
+
+to-report pourcentage-avec-amis
+  if not any? turtles [ report 0 ]
+  report 100 * count turtles with [any? link-neighbors] / count turtles
+end
+
+to-report moyenne-amis
+  if not any? turtles [ report 0 ]
+  report (2 * count links) / count turtles
+end

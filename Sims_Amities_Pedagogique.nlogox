@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="false">
+  <code><![CDATA[; SIMS SOCIAL : emergence d'un reseau d'amitie
+; Modele pedagogique original inspire des jeux de simulation de vie.
+; Un tick represente une journee fictive.
+
+turtles-own [interet sociabilite]
+globals [nouvelles-amities]
+
+to setup
+  clear-all
+  ask patches [ set pcolor 9.7 ]
+  import-drawing "fig-sims-1.png"
+  create-turtles population [
+    setxy random-xcor random-ycor
+    set size 1.4
+    set shape "person"
+    set interet random 3
+    set sociabilite random-float 1
+    if interet = 0 [ set color blue ]
+    if interet = 1 [ set color orange ]
+    if interet = 2 [ set color green ]
+  ]
+  set nouvelles-amities 0
+  reset-ticks
+end
+
+to go
+  if ticks >= 100 [ stop ]
+  set nouvelles-amities 0
+  ask turtles [
+    ; L'agent peut rechercher ses amis existants.
+    ifelse (any? link-neighbors and random-float 100 < attraction-amis) [
+      let ami one-of link-neighbors
+      if distance ami > 0 [ face ami ]
+      fd 0.8
+    ] [
+      rt (random 91 - random 91)
+      fd 0.8
+    ]
+    ; Une rencontre peut se transformer en amitie.
+    let rencontres other turtles in-radius rayon-rencontre
+    if any? rencontres [
+      let partenaire one-of rencontres
+      if not link-neighbor? partenaire [
+        let chance sociabilite-moyenne * sociabilite
+        if interet = [interet] of partenaire [
+          set chance chance + bonus-affinite
+        ]
+        set chance min (list 100 chance)
+        if random-float 100 < chance [
+          create-link-with partenaire [
+            set color gray
+            set thickness 0.16
+          ]
+          set nouvelles-amities nouvelles-amities + 1
+        ]
+      ]
+    ]
+  ]
+  tick
+end
+
+to-report individus-isoles
+  report count turtles with [not any? link-neighbors]
+end
+
+to-report pourcentage-avec-amis
+  if not any? turtles [ report 0 ]
+  report 100 * count turtles with [any? link-neighbors] / count turtles
+end
+
+to-report moyenne-amis
+  if not any? turtles [ report 0 ]
+  report (2 * count links) / count turtles
+end
+]]></code>
+  <widgets>
+    <view x="278" wrappingAllowedX="true" y="0" frameRate="30.0" minPycor="-20" height="661" showTickCounter="true" patchSize="16.0244" fontSize="10" wrappingAllowedY="true" width="661" tickCounterLabel="ticks" maxPycor="20" updateMode="1" maxPxcor="20" minPxcor="-20"></view>
+    <button x="125" y="10" height="34" disableUntilTicks="true" forever="true" kind="Observer" display="Demarrer / Pause" width="108" sizeVersion="0">go</button>
+    <button x="10" y="51" height="33" disableUntilTicks="true" forever="false" kind="Observer" display="Une journee" width="223" sizeVersion="0">go</button>
+    <slider x="10" step="5" y="105" max="100" display="population" height="33" min="10" direction="Horizontal" default="95.0" variable="population" width="222" sizeVersion="0"></slider>
+    <slider x="10" step="5" y="143" max="100" display="sociabilite-moyenne" height="33" min="0" direction="Horizontal" default="30.0" variable="sociabilite-moyenne" units="%" width="222" sizeVersion="0"></slider>
+    <slider x="10" step="5" y="181" max="100" display="bonus-affinite" height="33" min="0" direction="Horizontal" default="15.0" variable="bonus-affinite" units="%" width="222" sizeVersion="0"></slider>
+    <slider x="10" step="0.5" y="219" max="6" display="rayon-rencontre" height="33" min="0.5" direction="Horizontal" default="2.5" variable="rayon-rencontre" width="222" sizeVersion="0"></slider>
+    <slider x="10" step="5" y="257" max="100" display="attraction-amis" height="33" min="0" direction="Horizontal" default="10.0" variable="attraction-amis" units="%" width="222" sizeVersion="0"></slider>
+    <plot x="996" autoPlotX="true" yMax="100.0" autoPlotY="true" yAxis="Nombre" y="22" xMin="0.0" height="275" legend="false" xMax="100.0" yMin="0.0" xAxis="Jours" display="Evolution des amities" width="512" sizeVersion="0">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="Amities" color="-16777216" legend="true">
+        <setup></setup>
+        <update>plot count links</update>
+      </pen>
+    </plot>
+    <button x="10" y="10" height="34" disableUntilTicks="false" forever="false" kind="Observer" display="Initialiser" width="107" sizeVersion="0">setup</button>
+    <note x="9" y="332" backgroundDark="0" fontSize="20" width="211" markdown="false" height="124" textColorDark="-1" textColorLight="-16777216" backgroundLight="9545387">Bleu = sport 
+Orange = musique 
+Vert = lecture 
+Trait = amitie</note>
+    <monitor x="1282" precision="1" y="304" height="61" fontSize="11" display="Amis / personne" width="224" sizeVersion="0">moyenne-amis</monitor>
+    <monitor x="1008" precision="1" y="388" height="66" fontSize="11" display="Avec des amis (%)" width="477" sizeVersion="0">pourcentage-avec-amis</monitor>
+    <monitor x="1004" precision="0" y="301" height="76" fontSize="11" display="Amities" width="238" sizeVersion="0">count links</monitor>
+    <monitor x="1010" precision="0" y="464" height="79" fontSize="11" display="Isoles" width="476" sizeVersion="0">individus-isoles</monitor>
+    <note x="999" y="557" backgroundDark="0" fontSize="12" width="478" markdown="false" height="219" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">Modèle
+La probabilité de créer une amitié lors d’une rencontre:
+ 
+P(i → j)= min(100,  S sᵢ+B 1_{Iᵢ=Iⱼ}) /  100 
+ avec :
+
+- S : le réglage sociabilite-moyenne, entre 0 et 100 ;
+- sᵢ : la sociabilité individuelle de l’agent i, tirée entre 0 et 1 ;
+- B : le bonus-affinite ;
+- 1_{Iᵢ=Iⱼ} : vaut 1 si les agents partagent le même centre d’intérêt, sinon 0.
+Exemple : avec S=35, sᵢ=0,6 et B=35 :
+- intérêts différents : P=21 % - même intérêt : P=56 %.</note>
+  </widgets>
+  <info>## OBJECTIF
+Comprendre comment des amities et des groupes informels peuvent emerger sans chef ni plan central, uniquement par les rencontres et les affinites des personnages.
+
+Modele pedagogique original inspire de la simulation de vie. Il ne reproduit pas le code ni les mecanismes internes des Sims.
+
+## MODE D'EMPLOI
+Le reglage initial cree 20 personnages sans aucune relation. Un tick represente un jour.
+
+1. Cliquer sur Initialiser.
+2. Cliquer sur Demarrer / Pause.
+3. Observer les lignes (amities) et les compteurs.
+4. Modifier les curseurs pendant la simulation pour observer leur effet. Le curseur population necessite une nouvelle initialisation.
+
+## REGLES DES AGENTS
+- Chaque personnage possede un centre d'interet (sport, musique ou lecture) et une sociabilite individuelle comprise entre 0 et 1.
+- Chaque jour, il se deplace aleatoirement ou se dirige vers un ami selon attraction-amis.
+- Il choisit au hasard une personne assez proche (rayon-rencontre).
+- Si elle n'est pas deja son amie, une amitie est creee suivant une probabilite egale a sociabilite-moyenne x sociabilite + bonus-affinite si leurs centres d'interet sont identiques (probabilite plafonnee a 100 %).
+- Les amities persistent dans cette premiere version.
+
+## EXPERIMENTATIONS
+A : sociabilite-moyenne = 15, bonus-affinite = 0.
+B : sociabilite-moyenne = 15, bonus-affinite = 60.
+C : sociabilite-moyenne = 70, bonus-affinite = 0.
+Pour chaque scenario : Initialiser, simuler 100 jours, comparer nombre d'amities, personnes isolees et amis par personne. Refaire plusieurs fois car le modele est aleatoire.
+
+## POINT DE VIGILANCE
+Les lignes montrent des relations, et non necessairement des groupes distincts : pour analyser formellement des communautes, il faudrait calculer les composantes connexes ou appliquer une methode de detection des communautes. Aucune conclusion empirique sur les relations humaines ne peut etre tiree sans donnees et validation.
+
+
+## COMPARAISON AVEC ANTS
+Dans Ants, les fourmis deposent des pheromones qui favorisent de nouveaux passages ; des pistes collectives emergent. Ici, les personnages creent des amities qui favorisent de nouvelles rencontres ; un reseau social emerge. Les mecanismes sont differents, mais illustrent tous deux une organisation collective issue de regles individuelles simples.
+
+## OBSERVER LE JOUR 30
+Initialiser puis utiliser Une journee 30 fois, ou saisir repeat 30 [ go ] dans le centre de commandes. Comparer les personnages initialement isoles au reseau obtenu. Des groupes distincts ne sont pas garantis a chaque execution.</info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+    <shape name="person" rotatable="false" editableColorIndex="0">
+      <circle x="110" y="5" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="120" y="195"></point>
+        <point x="90" y="285"></point>
+        <point x="105" y="300"></point>
+        <point x="135" y="300"></point>
+        <point x="150" y="225"></point>
+        <point x="165" y="300"></point>
+        <point x="195" y="300"></point>
+        <point x="210" y="285"></point>
+        <point x="180" y="195"></point>
+        <point x="195" y="90"></point>
+      </polygon>
+      <rectangle endX="172" startY="79" marked="true" color="-1920102913" endY="94" startX="127" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="195" y="90"></point>
+        <point x="240" y="150"></point>
+        <point x="225" y="180"></point>
+        <point x="165" y="105"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="60" y="150"></point>
+        <point x="75" y="180"></point>
+        <point x="135" y="105"></point>
+      </polygon>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup
+repeat 20 [ go ]</previewCommands>
+</model>
