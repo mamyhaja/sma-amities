@@ -22,7 +22,7 @@
   <h1>SMA Amitiés</h1>
   <p>Comment des personnages suivant quelques règles individuelles construisent-ils un réseau d’amitié sans organisation centrale ?</p>
   <p>Explorez une simulation multi-agents : chaque personnage a un intérêt et une sociabilité. Les rencontres peuvent créer des amitiés qui influencent ensuite les déplacements.</p>
-  <a class="launch" id="simulation" href="https://netlogoweb.org/launch#https://mamyhaja.github.io/sma-amities/Sims_Amities_Web.nlogox">Lancer la simulation</a>
+  <a class="launch" id="simulation" href="https://netlogoweb.org/launch?speed=-0.5#https://mamyhaja.github.io/sma-amities/Sims_Amities_Web.nlogox">Lancer la simulation</a>
   <p><strong>La simulation s’ouvre dans NetLogo Web, sans installer de logiciel. Une connexion Internet est nécessaire.</strong></p>
   <p>Attendez que la simulation soit complètement chargée avant de cliquer sur <strong>Initialiser</strong>.</p>
   <h2>Pour commencer</h2>
@@ -42,7 +42,7 @@
   // Suit le dossier publié, y compris si le dépôt est renommé.
   if (location.protocol === 'https:' || location.protocol === 'http:') {
     const model = new URL('Sims_Amities_Web.nlogox', location.href);
-    document.getElementById('simulation').href = 'https://netlogoweb.org/launch#' + model.href;
+    document.getElementById('simulation').href = 'https://netlogoweb.org/launch?speed=-0.5#' + model.href;
   }
 </script>
 </body>

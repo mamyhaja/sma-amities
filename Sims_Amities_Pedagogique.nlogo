@@ -99,7 +99,7 @@ GRAPHICS-WINDOW
 1
 1
 ticks
-30.0
+5.0
 
 BUTTON
 10
@@ -161,7 +161,7 @@ population
 population
 10
 100
-20
+40
 5
 1
 NIL
@@ -176,7 +176,7 @@ sociabilite-moyenne
 sociabilite-moyenne
 0
 100
-35
+30
 5
 1
 %
@@ -191,7 +191,7 @@ bonus-affinite
 bonus-affinite
 0
 100
-35
+15
 5
 1
 %
@@ -206,7 +206,7 @@ rayon-rencontre
 rayon-rencontre
 0.5
 6
-2
+2.5
 0.5
 1
 NIL
@@ -221,7 +221,7 @@ attraction-amis
 attraction-amis
 0
 100
-30
+10
 5
 1
 %
@@ -306,7 +306,7 @@ Comprendre comment des amities et des groupes informels peuvent emerger sans che
 Modele pedagogique original inspire de la simulation de vie. Il ne reproduit pas le code ni les mecanismes internes des Sims.
 
 ## MODE D'EMPLOI
-Le reglage initial cree 20 personnages sans aucune relation. Un tick represente un jour.
+Le reglage initial cree 40 personnages sans aucune relation. Un tick represente un jour.
 
 1. Cliquer sur Initialiser.
 2. Cliquer sur Demarrer / Pause.

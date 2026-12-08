@@ -16,7 +16,7 @@ Version `.nlogox` convertie par le chargeur officiel et vérifiée avec le moteu
 Le fond de la simulation utilise `fig-sims-1.png`, chargé à chaque initialisation. Garder cette image dans le même dossier que le modèle. Ce décor ne modifie ni les déplacements ni les rencontres.
 
 ## Manipulation
-1. Cliquer **Initialiser** : 20 personnages sont créés, sans amitié. Puis cliquer **Démarrer / Pause**. Un jour correspond à un tick ; la simulation s’arrête à 100 jours.
+1. Cliquer **Initialiser** : 40 personnages sont créés, sans amitié. Puis cliquer **Démarrer / Pause**. Un jour correspond à un tick ; la simulation s’arrête à 100 jours.
 2. Les silhouettes humaines bleues représentent les personnes intéressées par le sport ; orange par la musique ; verts par la lecture.
 3. Les traits sont des liens d’amitié. Observer les compteurs et le graphique.
 4. Tester **bonus-affinite** (0 puis 60), **sociabilite-moyenne** (15 puis 70), et **attraction-amis** (0 puis 80).
@@ -52,7 +52,7 @@ Ces adresses sont des destinations prévues ; leur présence ici ne prouve pas u
 
 La page [SMA Amitiés](docs/index.html) propose de lancer la simulation dans NetLogo Web.
 La copie [Sims_Amities_Web.nlogox](docs/Sims_Amities_Web.nlogox) intègre le décor PNG via l’extension Bitmap : aucun fichier image séparé n’est nécessaire pour cette copie.
-Les règles, les formes et les réglages de l’original `.nlogox` sont conservés, dont la population actuellement réglée à **95**. Les indications et résultats du 7 décembre ci-dessus portent sur le scénario historique à 20 personnages.
+Les règles, les formes et les réglages de l’original `.nlogox` sont conservés, dont la population actuellement réglée à **40**. Les indications et résultats du 7 décembre ci-dessus portent sur le scénario historique à 20 personnages.
 
 ### Publier depuis le navigateur
 
@@ -78,6 +78,10 @@ Publier ensuite la copie régénérée dans `docs/`. Le script laisse les modèl
 ### Vérification du 8 décembre 2026
 
 - Copie Web chargée dans NetLogo 7.0.4 : initialisation, 20 silhouettes humaines et progression jusqu’au jour 30 réussies ; décor exporté et contrôlé visuellement.
-- Comparaison original/copie sur les graines 1, 2 et 3 avec les réglages courants (95 personnages), jusqu’au jour 100 : mêmes positions, sociabilités, intérêts, liens et indicateurs. Respectivement 569, 574 et 550 liens.
+- Comparaison original/copie sur les graines 1, 2 et 3 avec les réglages alors courants (95 personnages), jusqu’au jour 100 : mêmes positions, sociabilités, intérêts, liens et indicateurs. Respectivement 569, 574 et 550 liens.
 - Le PNG intégré est identique octet par octet au fichier source.
 - La compilation et l’exécution dans **NetLogo Web**, ainsi que le lien public GitHub Pages, restent à vérifier : navigateur automatisé indisponible et résolution DNS GitHub impossible dans la session de préparation.
+
+### Réglages initiaux — 8 décembre 2026
+
+Population : 40 ; sociabilité : 30 % ; bonus d’affinité : 15 % ; rayon de rencontre : 2,5 ; attraction vers les amis : 10 %. Affichage ralenti à 5 images par seconde et lancement Web avec le curseur de vitesse à -0,5. Les curseurs restent modifiables pendant la simulation ; une modification de population nécessite une nouvelle initialisation.
