@@ -1,5 +1,7 @@
 # SMA pédagogique — Des Sims aux groupes d’amis
 
+Simulation exemple pour les étudiants — projet `sma-amities`.
+
 **Fichier prêt à ouvrir avec NetLogo 7 :** `Sims_Amities_Pedagogique.nlogox`.
 
 La version historique corrigée `Sims_Amities_Pedagogique.nlogo` est également conservée. `Code_Sims_Amities.nls` contient une copie du code ; ouvrir le modèle complet pour disposer des curseurs et des formes.
