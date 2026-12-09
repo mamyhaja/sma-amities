@@ -1,0 +1,331 @@
+; Analogie pedagogique fictive : aucune mecanique officielle de GTA 6.
+; Un tick = un pas abstrait. Les ressources et seuils sont conventionnels.
+breed [protagonistes protagoniste]
+breed [citoyens citoyen]
+breed [policiers policier]
+undirected-link-breed [relations relation]
+patches-own [lieu]
+turtles-own [action]
+protagonistes-own [nom money savings health energy concentration reputation
+  police-pressure fuel vehicle-condition alerte mission-travail? repos?]
+citoyens-own [inquietude]
+globals [relationship-strength house-condition infractions interventions
+  cooperations communications evenements infractions-tick incidents-recents
+  scenario-actif]
+
+to setup
+  clear-all
+  random-seed graine
+  appliquer-scenario
+  set scenario-actif scenario
+  set relationship-strength relation-initiale
+  set house-condition planque-initiale
+  set incidents-recents []
+  construire-ville
+  create-protagonistes 2 [
+    set nom ifelse-value (who = 0) ["Jason"] ["Lucia"]
+    set color ifelse-value (who = 0) [orange] [magenta]
+    set shape "person" set size 1.8
+    setxy (-14 + who * 2) -14
+    set label nom set label-color white
+    set money argent-initial set savings 0
+    set health sante-initiale set energy endurance-initiale
+    set concentration 80 set reputation 0
+    set police-pressure pression-initiale
+    set fuel carburant-initial set vehicle-condition 85
+    set action "Pret" set alerte 0 set mission-travail? false set repos? false
+  ]
+  ask protagoniste 0 [ create-relation-with protagoniste 1 [set color pink set thickness 0.15] ]
+  create-citoyens nombre-pnj [
+    move-to one-of patches with [lieu != "mer"]
+    set shape "person" set size 0.8 set color gray + 2
+    set inquietude 0 set action "Circuler"
+  ]
+  create-policiers nombre-policiers [
+    move-to one-of patches with [lieu != "mer"]
+    set shape "person" set size 1.2 set color blue + 2
+    set action "Patrouiller"
+  ]
+  ; Le decor ne consomme aucun tirage de la simulation.
+  with-local-randomness [dessiner-decor]
+  reset-ticks
+end
+
+to appliquer-scenario
+  ; Seuls les trois facteurs du tableau fourni sont imposes par les presets.
+  if scenario != "Personnalise" [
+    set argent-initial 1000 set relation-initiale 60 set pression-initiale 20
+    if scenario = "Precarite" [set argent-initial 100]
+    if scenario = "Conflit" [set relation-initiale 20]
+    if scenario = "Surveillance" [set pression-initiale 80]
+  ]
+end
+
+to construire-ville
+  ask patches [
+    set lieu "quartier" set pcolor 53
+    if pxcor > 16 [set lieu "mer" set pcolor 95]
+    if (abs pxcor mod 8 <= 1 or abs pycor mod 8 <= 1) and lieu != "mer" [
+      set pcolor gray - 2
+    ]
+  ]
+  installer-lieu -14 -14 "planque" violet "PLANQUE"
+  installer-lieu 10 12 "soins" green "SOINS"
+  installer-lieu -12 12 "station" yellow "STATION"
+  installer-lieu 12 -12 "travail" cyan "TRAVAIL"
+  installer-lieu 0 0 "garage" orange "GARAGE"
+end
+
+to installer-lieu [x y type-lieu teinte titre]
+  ask patch x y [
+    ask patches in-radius 2 [set lieu type-lieu set pcolor teinte]
+    set plabel ""
+    with-local-randomness [
+      ask patch x (y - 3) [set plabel titre set plabel-color white]
+    ]
+  ]
+end
+
+to go
+  if ticks >= duree [stop]
+  set infractions-tick 0
+  ask protagonistes [
+    set alerte max (list 0 (alerte - 1))
+    set money max (list 0 (money - 3)) ; frais de vie par pas
+    set energy energy - 0.6
+    set concentration concentration - 0.3
+    set police-pressure police-pressure - 0.5
+    choisir-action
+    evenement-aleatoire
+    borner-etats
+  ]
+  ; Mise a jour commune une fois par tick, quel que soit l'ordre du duo.
+  set relationship-strength borne (relationship-strength - 0.08)
+  set house-condition borne (house-condition - 0.025)
+  ask policiers [patrouiller]
+  ask citoyens [
+    let menace one-of protagonistes in-radius 4 with [alerte > 0]
+    ifelse menace != nobody [
+      set inquietude borne (inquietude + 12)
+      if distance menace > 0 [face menace rt 180]
+      avancer 0.6
+    ] [
+      set inquietude borne (inquietude - 1)
+      rt (random 61 - 30) avancer 0.35
+    ]
+    set color ifelse-value (inquietude > 40) [red + 2] [gray + 2]
+  ]
+  set incidents-recents lput infractions-tick incidents-recents
+  if length incidents-recents > 30 [set incidents-recents but-first incidents-recents]
+  tick
+end
+
+to choisir-action
+  ; Priorites explicites : une seule action principale par agent et par tick.
+  if health < 35 [se-soigner stop]
+  if energy < 25 or concentration < 20 [set repos? true]
+  if repos? [se-reposer stop]
+  if police-pressure > 70 [chercher-refuge stop]
+  if fuel < 20 [
+    ifelse money < 15 [chercher-ressources] [faire-le-plein]
+    stop
+  ]
+  if vehicle-condition < 30 [
+    ifelse money < 30 [chercher-ressources] [reparer-vehicule]
+    stop
+  ]
+  if relationship-strength < 40 [communiquer stop]
+  if money < 200 [chercher-ressources stop]
+  if house-condition < 35 and money >= 40 [entretenir-planque stop]
+  if money > 800 [
+    set action "Epargner" set money money - 50 set savings savings + 50 stop
+  ]
+  if random-float 100 < communication-rate [communiquer stop]
+  set action "Explorer"
+  rt (random 91 - 45) avancer 0.7
+  set fuel fuel - 0.3 set vehicle-condition vehicle-condition - 0.05
+end
+
+to se-soigner
+  set action "Aller aux soins"
+  if rejoindre "soins" [
+    ; Acces minimal gratuit pour eviter un blocage en cas de pauvrete.
+    let cout min (list money 20)
+    set money money - cout set health health + 12
+    set action "Se soigner"
+  ]
+end
+
+to se-reposer
+  set action "Rentrer se reposer"
+  if rejoindre "planque" [
+    set energy energy + 10 + house-condition / 25
+    set concentration concentration + 12
+    set health health + 1 set action "Se reposer"
+    if energy >= 85 and concentration >= 80 [set repos? false]
+  ]
+end
+
+to chercher-refuge
+  set action "Chercher refuge"
+  if rejoindre "planque" [
+    set police-pressure police-pressure - 5
+    set energy energy + 3 set action "Rester au refuge"
+  ]
+end
+
+to faire-le-plein
+  set action "Aller a la station"
+  if rejoindre "station" [
+    if money < 15 [chercher-ressources stop]
+    set money money - 15 set fuel fuel + 35 set action "Faire le plein"
+  ]
+end
+
+to reparer-vehicule
+  set action "Aller au garage"
+  if rejoindre "garage" [
+    if money < 30 [chercher-ressources stop]
+    set money money - 30 set vehicle-condition vehicle-condition + 40
+    set action "Reparer le vehicule"
+  ]
+end
+
+to communiquer
+  set action "Communiquer"
+  set communications communications + 1
+  set relationship-strength borne (relationship-strength + 2)
+  set concentration concentration + 2
+end
+
+to chercher-ressources
+  ; Hypothese imposee : precarite et relation faible augmentent le risque,
+  ; pression et concentration le reduisent. Ce n'est pas un resultat empirique.
+  let risque borne (10 + (200 - min (list 200 money)) / 5 +
+    (100 - relationship-strength) / 5 - police-pressure / 4 - concentration / 10)
+  ; Une decision par recherche de travail, pas un nouveau tirage a chaque pas
+  ; du trajet. Les besoins prioritaires peuvent interrompre puis reprendre ce trajet.
+  if not mission-travail? [
+    if random-float 100 < risque [
+      set action "Action risquee"
+      set money money + 60 set reputation reputation + 5
+      set police-pressure police-pressure + 18 set alerte 8
+      set infractions infractions + 1 set infractions-tick infractions-tick + 1
+      let temoins count citoyens in-radius 4
+      set police-pressure police-pressure + min (list 12 temoins)
+      stop
+    ]
+    set mission-travail? true
+  ]
+  set action "Chercher un travail"
+  if rejoindre "travail" [
+    set mission-travail? false
+    set money money + 35 set energy energy - 2 set action "Travailler"
+    let partenaire one-of other protagonistes in-radius 4
+    if partenaire != nobody and random-float 100 < relationship-strength [
+      set money money + 15
+      ask partenaire [set money money + 15]
+      set cooperations cooperations + 1
+    ]
+  ]
+end
+
+to entretenir-planque
+  set action "Rejoindre la planque"
+  if rejoindre "planque" [
+    set money money - 40 set house-condition borne (house-condition + 15)
+    set action "Entretenir la planque"
+  ]
+end
+
+to evenement-aleatoire
+  if random-float 100 < event-probability [
+    set evenements evenements + 1
+    let evenement random 4
+    if evenement = 0 [set money money + 25]
+    if evenement = 1 [set health health - 8]
+    if evenement = 2 [set vehicle-condition vehicle-condition - 12]
+    if evenement = 3 [set energy energy - 10]
+  ]
+end
+
+to patrouiller
+  let cible min-one-of protagonistes with [alerte > 0] [distance myself]
+  ifelse cible != nobody [
+    set action "Intervenir"
+    if distance cible > 0 [face cible]
+    avancer 1
+    if distance cible < 1.5 [
+      ask cible [
+        set money max (list 0 (money - 50))
+        set police-pressure borne (police-pressure + 8)
+        set alerte 0
+      ]
+      set interventions interventions + 1
+    ]
+  ] [set action "Patrouiller" rt (random 81 - 40) avancer 0.6]
+end
+
+to-report rejoindre [destination]
+  if [lieu] of patch-here = destination [report true]
+  let cible min-one-of patches with [lieu = destination] [distance myself]
+  if cible != nobody [
+    if distance cible > 0 [face cible]
+    ; Marche possible meme sans carburant : pas de blocage en ville.
+    avancer (ifelse-value (fuel > 0 and vehicle-condition > 0) [1] [0.45])
+    set fuel max (list 0 (fuel - 0.2))
+    set vehicle-condition max (list 0 (vehicle-condition - 0.02))
+  ]
+  report [lieu] of patch-here = destination
+end
+
+to avancer [pas]
+  let destination patch-ahead pas
+  ifelse destination != nobody and [lieu] of destination != "mer" [fd pas] [rt 90]
+end
+
+to borner-etats
+  set money max (list 0 money)
+  set health borne health set energy borne energy
+  set concentration borne concentration set reputation borne reputation
+  set police-pressure borne police-pressure set fuel borne fuel
+  set vehicle-condition borne vehicle-condition
+end
+
+to-report borne [valeur]
+  report max (list 0 (min (list 100 valeur)))
+end
+
+to-report securite-ville
+  ; Indice conventionnel : incidents des 30 derniers pas + inquietude des PNJ.
+  let peur ifelse-value any? citoyens [mean [inquietude] of citoyens] [0]
+  report borne (100 - 3 * sum incidents-recents - peur / 2)
+end
+
+to sauvegarder
+  let fichier user-new-file
+  if fichier != false [export-world fichier]
+end
+
+to reprendre
+  let fichier user-file
+  if fichier != false [import-world fichier]
+end
+
+
+; Couche visuelle seulement : les lieux logiques restent dans patches-own [lieu].
+; Les marqueurs sont estampilles puis supprimes : aucun agent supplementaire.
+to dessiner-decor
+  if file-exists? "assets/gta6/ville-cotiere.png" [
+    import-drawing "assets/gta6/ville-cotiere.png"
+  ]
+  create-turtles 1 [
+    set heading 0 set size 4.2
+    setxy -14 -14 set color violet set shape "site-planque" stamp
+    setxy 10 12 set color green + 1 set shape "site-soins" stamp
+    setxy -12 12 set color yellow set shape "site-station" stamp
+    setxy 12 -12 set color cyan set shape "site-travail" stamp
+    setxy 0 0 set color orange set shape "site-garage" stamp
+    die
+  ]
+end

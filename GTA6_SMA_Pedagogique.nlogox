@@ -1,0 +1,686 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code><![CDATA[; Analogie pedagogique fictive : aucune mecanique officielle de GTA 6.
+; Un tick = un pas abstrait. Les ressources et seuils sont conventionnels.
+breed [protagonistes protagoniste]
+breed [citoyens citoyen]
+breed [policiers policier]
+undirected-link-breed [relations relation]
+patches-own [lieu]
+turtles-own [action]
+protagonistes-own [nom money savings health energy concentration reputation
+  police-pressure fuel vehicle-condition alerte mission-travail? repos?]
+citoyens-own [inquietude]
+globals [relationship-strength house-condition infractions interventions
+  cooperations communications evenements infractions-tick incidents-recents
+  scenario-actif]
+
+to setup
+  clear-all
+  random-seed graine
+  appliquer-scenario
+  set scenario-actif scenario
+  set relationship-strength relation-initiale
+  set house-condition planque-initiale
+  set incidents-recents []
+  construire-ville
+  create-protagonistes 2 [
+    set nom ifelse-value (who = 0) ["Jason"] ["Lucia"]
+    set color ifelse-value (who = 0) [orange] [magenta]
+    set shape "person" set size 1.8
+    setxy (-14 + who * 2) -14
+    set label nom set label-color white
+    set money argent-initial set savings 0
+    set health sante-initiale set energy endurance-initiale
+    set concentration 80 set reputation 0
+    set police-pressure pression-initiale
+    set fuel carburant-initial set vehicle-condition 85
+    set action "Pret" set alerte 0 set mission-travail? false set repos? false
+  ]
+  ask protagoniste 0 [ create-relation-with protagoniste 1 [set color pink set thickness 0.15] ]
+  create-citoyens nombre-pnj [
+    move-to one-of patches with [lieu != "mer"]
+    set shape "person" set size 0.8 set color gray + 2
+    set inquietude 0 set action "Circuler"
+  ]
+  create-policiers nombre-policiers [
+    move-to one-of patches with [lieu != "mer"]
+    set shape "person" set size 1.2 set color blue + 2
+    set action "Patrouiller"
+  ]
+  ; Le decor ne consomme aucun tirage de la simulation.
+  with-local-randomness [dessiner-decor]
+  reset-ticks
+end
+
+to appliquer-scenario
+  ; Seuls les trois facteurs du tableau fourni sont imposes par les presets.
+  if scenario != "Personnalise" [
+    set argent-initial 1000 set relation-initiale 60 set pression-initiale 20
+    if scenario = "Precarite" [set argent-initial 100]
+    if scenario = "Conflit" [set relation-initiale 20]
+    if scenario = "Surveillance" [set pression-initiale 80]
+  ]
+end
+
+to construire-ville
+  ask patches [
+    set lieu "quartier" set pcolor 53
+    if pxcor > 16 [set lieu "mer" set pcolor 95]
+    if (abs pxcor mod 8 <= 1 or abs pycor mod 8 <= 1) and lieu != "mer" [
+      set pcolor gray - 2
+    ]
+  ]
+  installer-lieu -14 -14 "planque" violet "PLANQUE"
+  installer-lieu 10 12 "soins" green "SOINS"
+  installer-lieu -12 12 "station" yellow "STATION"
+  installer-lieu 12 -12 "travail" cyan "TRAVAIL"
+  installer-lieu 0 0 "garage" orange "GARAGE"
+end
+
+to installer-lieu [x y type-lieu teinte titre]
+  ask patch x y [
+    ask patches in-radius 2 [set lieu type-lieu set pcolor teinte]
+    set plabel ""
+    with-local-randomness [
+      ask patch x (y - 3) [set plabel titre set plabel-color white]
+    ]
+  ]
+end
+
+to go
+  if ticks >= duree [stop]
+  set infractions-tick 0
+  ask protagonistes [
+    set alerte max (list 0 (alerte - 1))
+    set money max (list 0 (money - 3)) ; frais de vie par pas
+    set energy energy - 0.6
+    set concentration concentration - 0.3
+    set police-pressure police-pressure - 0.5
+    choisir-action
+    evenement-aleatoire
+    borner-etats
+  ]
+  ; Mise a jour commune une fois par tick, quel que soit l'ordre du duo.
+  set relationship-strength borne (relationship-strength - 0.08)
+  set house-condition borne (house-condition - 0.025)
+  ask policiers [patrouiller]
+  ask citoyens [
+    let menace one-of protagonistes in-radius 4 with [alerte > 0]
+    ifelse menace != nobody [
+      set inquietude borne (inquietude + 12)
+      if distance menace > 0 [face menace rt 180]
+      avancer 0.6
+    ] [
+      set inquietude borne (inquietude - 1)
+      rt (random 61 - 30) avancer 0.35
+    ]
+    set color ifelse-value (inquietude > 40) [red + 2] [gray + 2]
+  ]
+  set incidents-recents lput infractions-tick incidents-recents
+  if length incidents-recents > 30 [set incidents-recents but-first incidents-recents]
+  tick
+end
+
+to choisir-action
+  ; Priorites explicites : une seule action principale par agent et par tick.
+  if health < 35 [se-soigner stop]
+  if energy < 25 or concentration < 20 [set repos? true]
+  if repos? [se-reposer stop]
+  if police-pressure > 70 [chercher-refuge stop]
+  if fuel < 20 [
+    ifelse money < 15 [chercher-ressources] [faire-le-plein]
+    stop
+  ]
+  if vehicle-condition < 30 [
+    ifelse money < 30 [chercher-ressources] [reparer-vehicule]
+    stop
+  ]
+  if relationship-strength < 40 [communiquer stop]
+  if money < 200 [chercher-ressources stop]
+  if house-condition < 35 and money >= 40 [entretenir-planque stop]
+  if money > 800 [
+    set action "Epargner" set money money - 50 set savings savings + 50 stop
+  ]
+  if random-float 100 < communication-rate [communiquer stop]
+  set action "Explorer"
+  rt (random 91 - 45) avancer 0.7
+  set fuel fuel - 0.3 set vehicle-condition vehicle-condition - 0.05
+end
+
+to se-soigner
+  set action "Aller aux soins"
+  if rejoindre "soins" [
+    ; Acces minimal gratuit pour eviter un blocage en cas de pauvrete.
+    let cout min (list money 20)
+    set money money - cout set health health + 12
+    set action "Se soigner"
+  ]
+end
+
+to se-reposer
+  set action "Rentrer se reposer"
+  if rejoindre "planque" [
+    set energy energy + 10 + house-condition / 25
+    set concentration concentration + 12
+    set health health + 1 set action "Se reposer"
+    if energy >= 85 and concentration >= 80 [set repos? false]
+  ]
+end
+
+to chercher-refuge
+  set action "Chercher refuge"
+  if rejoindre "planque" [
+    set police-pressure police-pressure - 5
+    set energy energy + 3 set action "Rester au refuge"
+  ]
+end
+
+to faire-le-plein
+  set action "Aller a la station"
+  if rejoindre "station" [
+    if money < 15 [chercher-ressources stop]
+    set money money - 15 set fuel fuel + 35 set action "Faire le plein"
+  ]
+end
+
+to reparer-vehicule
+  set action "Aller au garage"
+  if rejoindre "garage" [
+    if money < 30 [chercher-ressources stop]
+    set money money - 30 set vehicle-condition vehicle-condition + 40
+    set action "Reparer le vehicule"
+  ]
+end
+
+to communiquer
+  set action "Communiquer"
+  set communications communications + 1
+  set relationship-strength borne (relationship-strength + 2)
+  set concentration concentration + 2
+end
+
+to chercher-ressources
+  ; Hypothese imposee : precarite et relation faible augmentent le risque,
+  ; pression et concentration le reduisent. Ce n'est pas un resultat empirique.
+  let risque borne (10 + (200 - min (list 200 money)) / 5 +
+    (100 - relationship-strength) / 5 - police-pressure / 4 - concentration / 10)
+  ; Une decision par recherche de travail, pas un nouveau tirage a chaque pas
+  ; du trajet. Les besoins prioritaires peuvent interrompre puis reprendre ce trajet.
+  if not mission-travail? [
+    if random-float 100 < risque [
+      set action "Action risquee"
+      set money money + 60 set reputation reputation + 5
+      set police-pressure police-pressure + 18 set alerte 8
+      set infractions infractions + 1 set infractions-tick infractions-tick + 1
+      let temoins count citoyens in-radius 4
+      set police-pressure police-pressure + min (list 12 temoins)
+      stop
+    ]
+    set mission-travail? true
+  ]
+  set action "Chercher un travail"
+  if rejoindre "travail" [
+    set mission-travail? false
+    set money money + 35 set energy energy - 2 set action "Travailler"
+    let partenaire one-of other protagonistes in-radius 4
+    if partenaire != nobody and random-float 100 < relationship-strength [
+      set money money + 15
+      ask partenaire [set money money + 15]
+      set cooperations cooperations + 1
+    ]
+  ]
+end
+
+to entretenir-planque
+  set action "Rejoindre la planque"
+  if rejoindre "planque" [
+    set money money - 40 set house-condition borne (house-condition + 15)
+    set action "Entretenir la planque"
+  ]
+end
+
+to evenement-aleatoire
+  if random-float 100 < event-probability [
+    set evenements evenements + 1
+    let evenement random 4
+    if evenement = 0 [set money money + 25]
+    if evenement = 1 [set health health - 8]
+    if evenement = 2 [set vehicle-condition vehicle-condition - 12]
+    if evenement = 3 [set energy energy - 10]
+  ]
+end
+
+to patrouiller
+  let cible min-one-of protagonistes with [alerte > 0] [distance myself]
+  ifelse cible != nobody [
+    set action "Intervenir"
+    if distance cible > 0 [face cible]
+    avancer 1
+    if distance cible < 1.5 [
+      ask cible [
+        set money max (list 0 (money - 50))
+        set police-pressure borne (police-pressure + 8)
+        set alerte 0
+      ]
+      set interventions interventions + 1
+    ]
+  ] [set action "Patrouiller" rt (random 81 - 40) avancer 0.6]
+end
+
+to-report rejoindre [destination]
+  if [lieu] of patch-here = destination [report true]
+  let cible min-one-of patches with [lieu = destination] [distance myself]
+  if cible != nobody [
+    if distance cible > 0 [face cible]
+    ; Marche possible meme sans carburant : pas de blocage en ville.
+    avancer (ifelse-value (fuel > 0 and vehicle-condition > 0) [1] [0.45])
+    set fuel max (list 0 (fuel - 0.2))
+    set vehicle-condition max (list 0 (vehicle-condition - 0.02))
+  ]
+  report [lieu] of patch-here = destination
+end
+
+to avancer [pas]
+  let destination patch-ahead pas
+  ifelse destination != nobody and [lieu] of destination != "mer" [fd pas] [rt 90]
+end
+
+to borner-etats
+  set money max (list 0 money)
+  set health borne health set energy borne energy
+  set concentration borne concentration set reputation borne reputation
+  set police-pressure borne police-pressure set fuel borne fuel
+  set vehicle-condition borne vehicle-condition
+end
+
+to-report borne [valeur]
+  report max (list 0 (min (list 100 valeur)))
+end
+
+to-report securite-ville
+  ; Indice conventionnel : incidents des 30 derniers pas + inquietude des PNJ.
+  let peur ifelse-value any? citoyens [mean [inquietude] of citoyens] [0]
+  report borne (100 - 3 * sum incidents-recents - peur / 2)
+end
+
+to sauvegarder
+  let fichier user-new-file
+  if fichier != false [export-world fichier]
+end
+
+to reprendre
+  let fichier user-file
+  if fichier != false [import-world fichier]
+end
+
+
+; Couche visuelle seulement : les lieux logiques restent dans patches-own [lieu].
+; Les marqueurs sont estampilles puis supprimes : aucun agent supplementaire.
+to dessiner-decor
+  if file-exists? "assets/gta6/ville-cotiere.png" [
+    import-drawing "assets/gta6/ville-cotiere.png"
+  ]
+  create-turtles 1 [
+    set heading 0 set size 4.2
+    setxy -14 -14 set color violet set shape "site-planque" stamp
+    setxy 10 12 set color green + 1 set shape "site-soins" stamp
+    setxy -12 12 set color yellow set shape "site-station" stamp
+    setxy 12 -12 set color cyan set shape "site-travail" stamp
+    setxy 0 0 set color orange set shape "site-garage" stamp
+    die
+  ]
+end
+]]></code>
+  <widgets>
+    <view x="510" wrappingAllowedX="false" y="10" frameRate="5.0" minPycor="-20" height="535" showTickCounter="true" patchSize="13.0" fontSize="10" wrappingAllowedY="false" width="535" tickCounterLabel="Pas" maxPycor="20" updateMode="1" maxPxcor="20" minPxcor="-20"></view>
+    <button x="10" y="10" height="34" disableUntilTicks="false" forever="false" kind="Observer" display="Setup / Initialiser" width="155" sizeVersion="0">setup</button>
+    <button x="175" y="10" height="34" disableUntilTicks="true" forever="true" kind="Observer" display="Go / Pause" width="145" sizeVersion="0">go</button>
+    <button x="330" y="10" height="34" disableUntilTicks="true" forever="false" kind="Observer" display="Un pas" width="160" sizeVersion="0">go</button>
+    <button x="10" y="650" height="34" disableUntilTicks="true" forever="false" kind="Observer" display="Sauvegarder" width="230" sizeVersion="0">sauvegarder</button>
+    <button x="260" y="650" height="34" disableUntilTicks="false" forever="false" kind="Observer" display="Reprendre" width="230" sizeVersion="0">reprendre</button>
+    <chooser x="10" y="55" height="60" variable="scenario" current="2" width="480" display="scenario">
+      <choice type="string" value="Reference"></choice>
+      <choice type="string" value="Precarite"></choice>
+      <choice type="string" value="Conflit"></choice>
+      <choice type="string" value="Surveillance"></choice>
+      <choice type="string" value="Personnalise"></choice>
+    </chooser>
+    <slider x="10" step="10" y="115" max="200" display="nombre-pnj" height="38" min="0" direction="Horizontal" default="100.0" variable="nombre-pnj" width="230" sizeVersion="0"></slider>
+    <slider x="260" step="1" y="115" max="20" display="nombre-policiers" height="38" min="0" direction="Horizontal" default="13.0" variable="nombre-policiers" width="230" sizeVersion="0"></slider>
+    <slider x="10" step="50" y="163" max="3000" display="argent-initial" height="38" min="0" direction="Horizontal" default="1000.0" variable="argent-initial" width="230" sizeVersion="0"></slider>
+    <slider x="260" step="5" y="163" max="100" display="relation-initiale" height="38" min="0" direction="Horizontal" default="20.0" variable="relation-initiale" width="230" sizeVersion="0"></slider>
+    <slider x="10" step="5" y="211" max="100" display="sante-initiale" height="38" min="0" direction="Horizontal" default="80.0" variable="sante-initiale" width="230" sizeVersion="0"></slider>
+    <slider x="260" step="5" y="211" max="100" display="endurance-initiale" height="38" min="0" direction="Horizontal" default="55.0" variable="endurance-initiale" width="230" sizeVersion="0"></slider>
+    <slider x="10" step="5" y="259" max="100" display="planque-initiale" height="38" min="0" direction="Horizontal" default="40.0" variable="planque-initiale" width="230" sizeVersion="0"></slider>
+    <slider x="260" step="5" y="259" max="100" display="carburant-initial" height="38" min="0" direction="Horizontal" default="35.0" variable="carburant-initial" width="230" sizeVersion="0"></slider>
+    <slider x="10" step="5" y="307" max="100" display="pression-initiale" height="38" min="0" direction="Horizontal" default="20.0" variable="pression-initiale" width="230" sizeVersion="0"></slider>
+    <slider x="260" step="1" y="307" max="100" display="communication-rate" height="38" min="0" direction="Horizontal" default="15.0" variable="communication-rate" width="230" sizeVersion="0"></slider>
+    <slider x="10" step="1" y="355" max="100" display="event-probability" height="38" min="0" direction="Horizontal" default="42.0" variable="event-probability" width="230" sizeVersion="0"></slider>
+    <slider x="260" step="1" y="355" max="1000" display="graine" height="38" min="1" direction="Horizontal" default="42.0" variable="graine" width="230" sizeVersion="0"></slider>
+    <slider x="10" step="50" y="403" max="1000" display="duree" height="38" min="50" direction="Horizontal" default="300.0" variable="duree" width="230" sizeVersion="0"></slider>
+    <note x="10" y="462" backgroundDark="0" fontSize="12" width="480" markdown="false" height="175" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">ANALOGIE FICTIVE — GTA 6 / SMA
+Orange : Jason ; rose : Lucia ; gris : PNJ ; bleu : police.
+Lieux : planque, soins, station, travail, garage.
+Choisir un scénario puis Setup. Personnalise conserve vos trois réglages.
+Les réglages initiaux et la graine exigent Setup. Durée, communication et événements agissent en direct.
+Un pas = un temps abstrait ; aucun objectif de victoire.</note>
+    <note x="510" y="615" backgroundDark="0" fontSize="12" width="535" markdown="false" height="75" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">REPERES : pompe = station ; croix = soins ; maison = planque.
+Garage = voiture ; mallette = travail.
+Illustration originale inspiree de GTA6 : les icones indiquent les lieux actifs.</note>
+    <monitor x="1060" precision="1" y="10" height="50" fontSize="11" display="Infractions" width="145" sizeVersion="0">infractions</monitor>
+    <monitor x="1215" precision="1" y="10" height="50" fontSize="11" display="Interventions" width="145" sizeVersion="0">interventions</monitor>
+    <monitor x="1060" precision="1" y="70" height="50" fontSize="11" display="Cooperations" width="145" sizeVersion="0">cooperations</monitor>
+    <monitor x="1215" precision="1" y="70" height="50" fontSize="11" display="Securite / 100" width="145" sizeVersion="0">securite-ville</monitor>
+    <monitor x="1060" precision="1" y="130" height="50" fontSize="11" display="Relation / 100" width="145" sizeVersion="0">relationship-strength</monitor>
+    <monitor x="1215" precision="1" y="130" height="50" fontSize="11" display="Planque / 100" width="145" sizeVersion="0">house-condition</monitor>
+    <monitor x="1060" precision="1" y="190" height="50" fontSize="11" display="Argent du duo" width="145" sizeVersion="0">sum [money] of protagonistes</monitor>
+    <monitor x="1215" precision="1" y="190" height="50" fontSize="11" display="Epargne du duo" width="145" sizeVersion="0">sum [savings] of protagonistes</monitor>
+    <monitor x="1060" precision="1" y="250" height="50" fontSize="11" display="Sante moyenne" width="145" sizeVersion="0">mean [health] of protagonistes</monitor>
+    <monitor x="1215" precision="1" y="250" height="50" fontSize="11" display="Energie moyenne" width="145" sizeVersion="0">mean [energy] of protagonistes</monitor>
+    <monitor x="1060" precision="1" y="310" height="50" fontSize="11" display="Pression moyenne" width="145" sizeVersion="0">mean [police-pressure] of protagonistes</monitor>
+    <monitor x="1215" precision="1" y="310" height="50" fontSize="11" display="Evenements" width="145" sizeVersion="0">evenements</monitor>
+    <monitor x="510" precision="0" y="555" height="50" fontSize="11" display="Jason : action" width="265" sizeVersion="0">[action] of protagoniste 0</monitor>
+    <monitor x="780" precision="0" y="555" height="50" fontSize="11" display="Lucia : action" width="265" sizeVersion="0">[action] of protagoniste 1</monitor>
+    <plot x="1060" autoPlotX="true" yMax="100.0" autoPlotY="true" yAxis="Indice" y="380" xMin="0.0" height="220" legend="true" xMax="300.0" yMin="0.0" xAxis="Pas" display="Etats du systeme" width="305" sizeVersion="0">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="Relation" color="-2064490" legend="true">
+        <setup></setup>
+        <update>plot relationship-strength</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="Securite" color="-10899396" legend="true">
+        <setup></setup>
+        <update>plot securite-ville</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="Pression" color="-13345367" legend="true">
+        <setup></setup>
+        <update>plot mean [police-pressure] of protagonistes</update>
+      </pen>
+    </plot>
+    <plot x="1060" autoPlotX="true" yMax="100.0" autoPlotY="true" yAxis="Indice" y="615" xMin="0.0" height="220" legend="true" xMax="300.0" yMin="0.0" xAxis="Pas" display="Interactions cumulees" width="305" sizeVersion="0">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="Infractions" color="-2674135" legend="true">
+        <setup></setup>
+        <update>plot infractions</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="Cooperations" color="-10899396" legend="true">
+        <setup></setup>
+        <update>plot cooperations</update>
+      </pen>
+      <pen interval="1.0" mode="0" display="Interventions" color="-13345367" legend="true">
+        <setup></setup>
+        <update>plot interventions</update>
+      </pen>
+    </plot>
+  </widgets>
+  <info><![CDATA[## OBJECTIF
+Analogie pédagogique fictive inspirée de GTA 6. Deux agents autonomes, Jason et Lucia,
+interagissent avec des citoyens et des policiers dans une ville abstraite.
+Aucune affirmation sur les mécaniques ou l'architecture du jeu commercial.
+
+## UTILISATION
+Choisir un scénario, cliquer Setup puis Go. Un pas avance une seule fois.
+Setup remet le monde et les compteurs à zéro. Les scénarios Reference, Precarite,
+Conflit et Surveillance imposent les trois paramètres du tableau pédagogique.
+Choisir Personnalise pour conserver les valeurs saisies. Argent initial par protagoniste.
+La graine contrôle les tirages : mêmes paramètres et même graine reproduisent le trajet.
+La durée par défaut est 300 pas. Sauvegarder/Reprendre utilise export-world/import-world.
+
+## REGLES SI... ALORS... (PAR PRIORITE)
+Santé < 35 : soins ; énergie < 25 ou concentration < 20 : repos ; pression > 70 : refuge ;
+carburant < 20 : station ; véhicule < 30 : garage ; relation < 40 : communiquer ;
+argent < 200 : chercher des ressources ; planque < 35 : entretien si argent >= 40 ;
+argent > 800 : épargner ; sinon communiquer avec une probabilité réglable ou explorer.
+Le repos continue jusqu’à énergie >= 85 et concentration >= 80.
+Une seule action principale par agent et par pas. Certains déplacements exigent plusieurs pas.
+Les agents marchent si le véhicule ne peut plus rouler. Soins minimaux gratuits.
+Les événements touchent chaque protagoniste avec event-probability % par pas.
+
+## INTERACTIONS
+Les frais de vie retirent 3 unités par protagoniste et par pas.
+Le travail rapporte 35 unités ; deux partenaires proches peuvent recevoir un bonus de 15 chacun,
+avec une probabilité égale à la relation / 100. Une action risquée rapporte 60 unités,
+augmente la pression et produit une alerte de 8 pas. Des témoins proches augmentent la pression.
+Le choix travail/action risquée est tiré une fois par recherche de travail, puis
+le trajet est conservé même après une interruption pour un besoin prioritaire.
+Les policiers poursuivent les alertes actives et interviennent à moins de 1,5 patch (amende de 50).
+Les citoyens proches d'une alerte s'éloignent et leur inquiétude augmente.
+Le fond est une illustration originale de ville côtière inspirée de GTA6.
+Garder assets/gta6/ville-cotiere.png à côté du modèle, avec son arborescence.
+Sans ce fichier, le modèle utilise le fond coloré de secours et les mêmes pictogrammes.
+Les icônes identifient les lieux ; leurs zones logiques ont un rayon de 2 patches.
+Routes et bâtiments illustrés sont décoratifs ; la mer logique reste évitée.
+Le monde est borné : les agents tournent au bord et évitent la mer. Le trait rose est la relation du duo.
+
+## INDICATEURS ET HYPOTHESES
+Sécurité = max(0, min(100, 100 - 3 * infractions des 30 derniers pas - inquiétude moyenne / 2)).
+Cet indice conventionnel mesure des effets propres au modèle ; ce n'est pas une statistique réelle.
+Risque (%) = borne(10 + (200 - min(200, argent))/5 + (100 - relation)/5
+                     - pression/4 - concentration/10).
+Le lien entre pauvreté et risque est donc une hypothèse programmée, pas une découverte.
+Les seuils, gains, coûts et probabilités sont fictifs. L'épargne est protégée mais non retirable.
+Le carburant et l'état du véhicule appartiennent à chaque protagoniste ; aucun véhicule séparé.
+
+## EXPERIMENTER
+BehaviorSpace : ouvrir Outils > BehaviorSpace et sélectionner comparaison-scenarios.
+Quatre scénarios, dix graines identiques par scénario, 300 pas, mesures finales.
+Conserver les autres paramètres identiques et comparer dispersion et moyennes.
+Voir README_GTA6.md pour le protocole et les limites.
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+    <shape name="person" rotatable="false" editableColorIndex="0">
+      <circle x="110" y="5" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="120" y="195"></point>
+        <point x="90" y="285"></point>
+        <point x="105" y="300"></point>
+        <point x="135" y="300"></point>
+        <point x="150" y="225"></point>
+        <point x="165" y="300"></point>
+        <point x="195" y="300"></point>
+        <point x="210" y="285"></point>
+        <point x="180" y="195"></point>
+        <point x="195" y="90"></point>
+      </polygon>
+      <rectangle endX="172" startY="79" marked="true" color="-1920102913" endY="94" startX="127" filled="true"></rectangle>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="195" y="90"></point>
+        <point x="240" y="150"></point>
+        <point x="225" y="180"></point>
+        <point x="165" y="105"></point>
+      </polygon>
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="105" y="90"></point>
+        <point x="60" y="150"></point>
+        <point x="75" y="180"></point>
+        <point x="135" y="105"></point>
+      </polygon>
+    </shape>
+    <shape name="site-garage" rotatable="false" editableColorIndex="0">
+      <circle x="5" y="5" marked="false" color="286795775" diameter="290" filled="true"></circle>
+      <circle x="17" y="17" marked="true" color="-1" diameter="266" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="286795775" diameter="240" filled="true"></circle>
+      <polygon color="-1" filled="true" marked="false">
+        <point x="57" y="125"></point>
+        <point x="150" y="60"></point>
+        <point x="243" y="125"></point>
+        <point x="233" y="140"></point>
+        <point x="150" y="85"></point>
+        <point x="67" y="140"></point>
+      </polygon>
+      <rectangle endX="222" startY="130" marked="false" color="-1" endY="230" startX="78" filled="true"></rectangle>
+      <rectangle endX="202" startY="145" marked="false" color="286795775" endY="230" startX="98" filled="true"></rectangle>
+      <polygon color="-1" filled="true" marked="false">
+        <point x="110" y="185"></point>
+        <point x="122" y="160"></point>
+        <point x="178" y="160"></point>
+        <point x="190" y="185"></point>
+        <point x="197" y="190"></point>
+        <point x="197" y="215"></point>
+        <point x="103" y="215"></point>
+        <point x="103" y="190"></point>
+      </polygon>
+      <rectangle endX="175" startY="168" marked="false" color="286795775" endY="184" startX="125" filled="true"></rectangle>
+      <circle x="113" y="193" marked="false" color="286795775" diameter="10" filled="true"></circle>
+      <circle x="177" y="193" marked="false" color="286795775" diameter="10" filled="true"></circle>
+    </shape>
+    <shape name="site-planque" rotatable="false" editableColorIndex="0">
+      <circle x="5" y="5" marked="false" color="286795775" diameter="290" filled="true"></circle>
+      <circle x="17" y="17" marked="true" color="-1" diameter="266" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="286795775" diameter="240" filled="true"></circle>
+      <polygon color="-1" filled="true" marked="false">
+        <point x="60" y="140"></point>
+        <point x="150" y="60"></point>
+        <point x="240" y="140"></point>
+      </polygon>
+      <rectangle endX="215" startY="135" marked="false" color="-1" endY="235" startX="85" filled="true"></rectangle>
+      <rectangle endX="165" startY="175" marked="false" color="286795775" endY="235" startX="135" filled="true"></rectangle>
+      <rectangle endX="122" startY="155" marked="false" color="286795775" endY="180" startX="100" filled="true"></rectangle>
+    </shape>
+    <shape name="site-soins" rotatable="false" editableColorIndex="0">
+      <circle x="5" y="5" marked="false" color="286795775" diameter="290" filled="true"></circle>
+      <circle x="17" y="17" marked="true" color="-1" diameter="266" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="286795775" diameter="240" filled="true"></circle>
+      <rectangle endX="175" startY="65" marked="false" color="-1" endY="235" startX="125" filled="true"></rectangle>
+      <rectangle endX="235" startY="125" marked="false" color="-1" endY="175" startX="65" filled="true"></rectangle>
+    </shape>
+    <shape name="site-station" rotatable="false" editableColorIndex="0">
+      <circle x="5" y="5" marked="false" color="286795775" diameter="290" filled="true"></circle>
+      <circle x="17" y="17" marked="true" color="-1" diameter="266" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="286795775" diameter="240" filled="true"></circle>
+      <rectangle endX="175" startY="65" marked="false" color="-1" endY="235" startX="80" filled="true"></rectangle>
+      <rectangle endX="160" startY="85" marked="false" color="286795775" endY="130" startX="95" filled="true"></rectangle>
+      <rectangle endX="190" startY="230" marked="false" color="-1" endY="245" startX="70" filled="true"></rectangle>
+      <polygon color="-1" filled="true" marked="false">
+        <point x="175" y="100"></point>
+        <point x="210" y="100"></point>
+        <point x="232" y="130"></point>
+        <point x="232" y="215"></point>
+        <point x="218" y="230"></point>
+        <point x="199" y="230"></point>
+        <point x="189" y="215"></point>
+        <point x="189" y="165"></point>
+        <point x="203" y="165"></point>
+        <point x="203" y="212"></point>
+        <point x="218" y="212"></point>
+        <point x="218" y="137"></point>
+        <point x="204" y="118"></point>
+        <point x="175" y="118"></point>
+      </polygon>
+    </shape>
+    <shape name="site-travail" rotatable="false" editableColorIndex="0">
+      <circle x="5" y="5" marked="false" color="286795775" diameter="290" filled="true"></circle>
+      <circle x="17" y="17" marked="true" color="-1" diameter="266" filled="true"></circle>
+      <circle x="30" y="30" marked="false" color="286795775" diameter="240" filled="true"></circle>
+      <rectangle endX="190" startY="75" marked="false" color="-1" endY="105" startX="110" filled="true"></rectangle>
+      <rectangle endX="175" startY="88" marked="false" color="286795775" endY="106" startX="125" filled="true"></rectangle>
+      <rectangle endX="235" startY="105" marked="false" color="-1" endY="225" startX="65" filled="true"></rectangle>
+      <rectangle endX="235" startY="150" marked="false" color="286795775" endY="163" startX="65" filled="true"></rectangle>
+      <rectangle endX="160" startY="142" marked="false" color="-1" endY="175" startX="140" filled="true"></rectangle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup
+repeat 30 [ go ]</previewCommands>
+  <experiments>
+    <experiment name="comparaison-scenarios" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="300">
+      <setup>setup</setup>
+      <go>go</go>
+      <metrics>
+        <metric>infractions</metric>
+        <metric>interventions</metric>
+        <metric>cooperations</metric>
+        <metric>communications</metric>
+        <metric>securite-ville</metric>
+        <metric>relationship-strength</metric>
+        <metric>sum [money + savings] of protagonistes</metric>
+        <metric>mean [health] of protagonistes</metric>
+        <metric>mean [police-pressure] of protagonistes</metric>
+      </metrics>
+      <constants>
+        <enumeratedValueSet variable="scenario">
+          <value value="&quot;Reference&quot;"></value>
+          <value value="&quot;Precarite&quot;"></value>
+          <value value="&quot;Conflit&quot;"></value>
+          <value value="&quot;Surveillance&quot;"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="graine">
+          <value value="1"></value>
+          <value value="2"></value>
+          <value value="3"></value>
+          <value value="4"></value>
+          <value value="5"></value>
+          <value value="6"></value>
+          <value value="7"></value>
+          <value value="8"></value>
+          <value value="9"></value>
+          <value value="10"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="nombre-pnj">
+          <value value="100"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="nombre-policiers">
+          <value value="8"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="sante-initiale">
+          <value value="80"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="endurance-initiale">
+          <value value="70"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="planque-initiale">
+          <value value="40"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="carburant-initial">
+          <value value="75"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="communication-rate">
+          <value value="15"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="event-probability">
+          <value value="3"></value>
+        </enumeratedValueSet>
+        <enumeratedValueSet variable="duree">
+          <value value="300"></value>
+        </enumeratedValueSet>
+      </constants>
+    </experiment>
+  </experiments>
+</model>

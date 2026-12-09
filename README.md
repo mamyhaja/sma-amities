@@ -2,6 +2,10 @@
 
 Simulation exemple pour les étudiants — projet `sma-amities`.
 
+**Nouveau modèle indépendant :** [GTA 6 — ville multi-agents](README_GTA6.md), avec Jason, Lucia, PNJ, policiers, quatre scénarios et comparaison BehaviorSpace. Ouvrir [GTA6_SMA_Pedagogique.nlogox](GTA6_SMA_Pedagogique.nlogox) avec NetLogo 7.
+
+**Diffusion GTA6 préparée :** [page Web](docs/gta6.html), [modèle pour navigateur](docs/GTA6_Web.nlogox) et [archive Desktop](docs/GTA6_simulation.zip). URL prévue après publication : <https://mamyhaja.github.io/sma-amities/gta6.html>.
+
 **Fichier prêt à ouvrir avec NetLogo 7 :** `Sims_Amities_Pedagogique.nlogox`.
 
 La version historique corrigée `Sims_Amities_Pedagogique.nlogo` est également conservée. `Code_Sims_Amities.nls` contient une copie du code ; ouvrir le modèle complet pour disposer des curseurs et des formes.
