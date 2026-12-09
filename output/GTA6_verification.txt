@@ -1,0 +1,8 @@
+OK Reference : [300.0, 2.0, 1.0, 0.0, 96.255]
+OK Precarite : [300.0, 4.0, 4.0, 17.0, 100.0]
+OK Conflit : [300.0, 0.0, 0.0, 2.0, 100.0]
+OK Surveillance : [300.0, 1.0, 0.0, 0.0, 96.82]
+OK extremes : zero ressources, zero PNJ/policiers, evenements 100 %
+OK sauvegarde/reprise : etats et trajectoire identiques sur 50 pas
+OK ressources : rechercher un travail sans argent ni carburant
+OK regles ciblees : soins, cooperation, intervention unique par alerte

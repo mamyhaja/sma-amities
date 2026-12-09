@@ -1,0 +1,6 @@
+Verification dans NetLogo Web, Google Chrome, 9 decembre 2026.
+OK compilation de docs/GTA6_Web.nlogox avec import-a et code CDATA.
+OK Setup : decor integre et cinq reperes visibles.
+OK Go : progression et arret a 300 pas, sans erreur.
+Configuration courante preservee : Conflit, PNJ 100, policiers 13, endurance 55, carburant 35, evenements 42 %, graine 42.
+La validation ne prouve pas une publication publique ; le push reste a confirmer.
