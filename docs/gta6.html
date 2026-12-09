@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explorez une ville multi-agents inspirée de GTA6 : Jason, Lucia, citoyens et policiers. Quatre scénarios pédagogiques dans NetLogo Web.">
+<title>GTA6 — Laboratoire multi-agents</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#101522;color:#edf3fa;--muted:#b9c6d6;--pink:#ff8db8;--teal:#78e1d4}*{box-sizing:border-box}body{margin:0;line-height:1.65}main{max-width:1180px;margin:auto;padding:2rem clamp(1.2rem,4vw,3rem)}a{color:var(--teal);text-underline-offset:.25em}a:focus-visible{outline:3px solid var(--pink);outline-offset:5px}nav{display:flex;justify-content:space-between;gap:1rem;margin-bottom:3rem}.tag{font-weight:700;letter-spacing:.13em;color:var(--pink);font-size:.875rem;text-transform:uppercase}h1{font-size:clamp(2.6rem,6vw,4.7rem);line-height:1.08;letter-spacing:-.045em;margin:.6rem 0 1.4rem}h1 span{color:var(--teal)}h2{font-size:1.65rem;line-height:1.3;margin:0 0 1rem}p{color:var(--muted);margin:0 0 1rem}.hero{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:center}.hero img{width:100%;height:auto;border-radius:1rem;border:1px solid #394353}.actions{display:flex;flex-wrap:wrap;gap:.8rem;margin:1.6rem 0}.button{display:inline-block;padding:.8rem 1.15rem;border-radius:.5rem;font-weight:700;text-decoration:none;background:var(--pink);color:#182033}.secondary{background:#263347;color:#edf3fa;border:1px solid #566378}.small{font-size:.875rem}section{margin-top:3rem;padding-top:2rem;border-top:1px solid #303b4f}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}.card{padding:1.2rem;background:#1a2536;border:1px solid #35435b;border-radius:.7rem}.card h3{margin:0 0 .75rem;font-size:1.1rem;color:#fff}.card p{margin:0}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}.metrics strong{color:var(--teal)}li{margin-bottom:.55rem;color:var(--muted)}footer{margin-top:3rem;padding:1.5rem 0;border-top:1px solid #303b4f;color:var(--muted)}@media(max-width:800px){.hero{grid-template-columns:1fr}.cards,.metrics{grid-template-columns:repeat(2,1fr)}nav{flex-wrap:wrap}}@media(max-width:480px){.cards,.metrics{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<nav aria-label="Navigation"><a href="index.html">SMA Amitiés</a><a href="https://github.com/mamyhaja/sma-amities/blob/main/README_GTA6.md">Guide pédagogique et code source</a></nav>
+<div class="hero"><div>
+<div class="tag">GTA6 · Analogie pédagogique</div>
+<h1>Une ville.<br>Des agents.<br><span>Des effets collectifs.</span></h1>
+<p>Jason et Lucia cherchent des ressources, communiquent et gèrent leurs besoins. Autour d’eux, les citoyens et les policiers réagissent. Observez ce que leurs règles individuelles produisent ensemble.</p>
+<div class="actions"><a class="button" id="simulation-gta6" href="https://netlogoweb.org/launch?speed=-0.5#https://mamyhaja.github.io/sma-amities/GTA6_Web.nlogox">Lancer dans le navigateur</a><a class="button secondary" href="GTA6_simulation.zip" download>Télécharger pour NetLogo 7</a></div>
+<p class="small">Sans installation avec NetLogo Web. Connexion Internet nécessaire ; un ordinateur est conseillé pour afficher tous les curseurs. Attendez la fin du chargement avant de cliquer sur Setup.</p>
+</div><img src="gta6-apercu.png" width="533" height="533" alt="Ville côtière illustrée avec Jason, Lucia, des citoyens, des policiers et cinq pictogrammes : planque, station, soins, garage et travail."></div>
+<section><h2>Pour commencer</h2><ol>
+<li>Choisissez <strong>Reference</strong>, <strong>Precarite</strong>, <strong>Conflit</strong> ou <strong>Surveillance</strong>.</li>
+<li>Cliquez sur <strong>Setup / Initialiser</strong>, puis <strong>Go / Pause</strong>. Le bouton <strong>Un pas</strong> avance une seule fois.</li>
+<li>Observez les actions, les coopérations, les infractions et la sécurité. La simulation s’arrête à 300 pas par défaut.</li>
+<li>Recommencez avec la même graine pour reproduire une expérience, puis changez de graine pour étudier la variabilité.</li>
+</ol><p>Le mode <strong>Personnalise</strong> conserve vos valeurs d’argent, de relation et de pression. Les autres scénarios réappliquent les valeurs ci-dessous à chaque Setup.</p></section>
+<section><h2>Quatre conditions initiales à comparer</h2><div class="cards">
+<article class="card"><h3>Référence</h3><p>Argent : 1 000 par agent<br>Relation : 60 / 100<br>Pression : 20 / 100</p></article>
+<article class="card"><h3>Précarité</h3><p>Argent : 100 par agent<br>Relation : 60 / 100<br>Pression : 20 / 100</p></article>
+<article class="card"><h3>Conflit</h3><p>Argent : 1 000 par agent<br>Relation : 20 / 100<br>Pression : 20 / 100</p></article>
+<article class="card"><h3>Surveillance</h3><p>Argent : 1 000 par agent<br>Relation : 60 / 100<br>Pression : 80 / 100</p></article>
+</div></section>
+<section><h2>Ce qu’il faut observer</h2><div class="metrics">
+<p><strong>Coopérations</strong><br>Le duo se retrouve-t-il au travail et parvient-il à s’entraider ?</p>
+<p><strong>Infractions et interventions</strong><br>Quelles actions risquées déclenchent une réaction de la police ?</p>
+<p><strong>Sécurité de la ville</strong><br>Comment l’inquiétude des citoyens et les incidents récents évoluent-ils ?</p>
+</div><p>Jason est orange, Lucia rose, les citoyens gris ou rouges lorsqu’ils sont inquiets, et les policiers bleus. Les pictogrammes repèrent les lieux actifs ; les bâtiments illustrés sont un décor.</p></section>
+<footer><p>Création pédagogique originale inspirée de GTA6, sans affiliation avec Rockstar Games. Les valeurs et les comportements sont fictifs. Le lien entre manque d’argent et prise de risque est une hypothèse programmée, pas un résultat empirique sur les comportements humains.</p><p>La sauvegarde/reprise des mondes et les expériences BehaviorSpace sont disponibles dans la version Desktop à télécharger. <a href="GTA6_Web.nlogox" download>Télécharger la copie Web avec son décor intégré</a>.</p></footer>
+</main><script>
+if(location.protocol==='https:'||location.protocol==='http:'){
+ document.getElementById('simulation-gta6').href='https://netlogoweb.org/launch?speed=-0.5#'+new URL('GTA6_Web.nlogox',location.href).href;
+}
+</script></body></html>
